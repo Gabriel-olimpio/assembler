@@ -29,22 +29,22 @@ class ParserTests(unittest.TestCase):
 
         for instruction in expected:
             with self.subTest(instruction=instruction):
-                self.assertTrue(parser.hasMoreInstructions())
+                self.assertTrue(parser.has_more_instructions())
                 parser.advance()
-                kind = parser.instructionType()
+                kind = parser.instruction_type()
                 if kind == "C_INSTRUCTION":
                     actual = kind, parser.dest(), parser.comp(), parser.jump()
                 else:
                     actual = kind, parser.symbol()
                 self.assertEqual(actual, instruction)
 
-        self.assertFalse(parser.hasMoreInstructions())
+        self.assertFalse(parser.has_more_instructions())
 
     def test_ignores_empty_and_comment_only_files(self):
         for contents in ("", "\n\t // Só um comentário\n"):
             with self.subTest(contents=contents):
                 self.source.write_text(contents, encoding="utf-8")
-                self.assertFalse(Parser(self.source).hasMoreInstructions())
+                self.assertFalse(Parser(self.source).has_more_instructions())
 
     def test_rejects_empty_operands_and_unclosed_labels(self):
         for contents in ("@", "()", "(LOOP"):

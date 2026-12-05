@@ -1,9 +1,35 @@
+import re
 from argparse import ArgumentParser
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from hack_assembler.code.code import Code # type: ignore
 from parser.parser import Parser
+from symbol_table.symbol_table import SymbolTable
+
+_SYMBOL_PATTERN = re.compile(r"[A-Za-z_.$:][A-Za-z0-9_.$:]*")
+
+
+def _validate_symbol(symbol):
+    if _SYMBOL_PATTERN.fullmatch(symbol) is None:
+        raise ValueError(f"Símbolo inválido: {symbol!r}.")
+
+
+def _register_labels(parser, symbols):
+    rom_address = 0
+    while parser.has_more_instructions():
+        parser.advance()
+        if parser.instruction_type() == "L_INSTRUCTION":
+            label = parser.symbol()
+            _validate_symbol(label)
+            if symbols.contains(label):
+                raise ValueError(f"Rótulo já definido ou predefinido: {label!r}.")
+            symbols.add_entry(label, rom_address)
+        else:
+            rom_address += 1
+
+    if rom_address > 32768:
+        raise ValueError("O programa excede as 32768 instruções da ROM.")
 
 
 def assemble(fonte: Path):
@@ -11,6 +37,11 @@ def assemble(fonte: Path):
         raise ValueError("O arquivo de entrada deve ser .asm")
 
     parser = Parser(fonte)
+    symbols = SymbolTable()
+    _register_labels(parser, symbols)
+    parser.rewind()
+
+    next_variable = 16
     binary = []
     while parser.has_more_instructions():
         parser.advance()
@@ -18,9 +49,14 @@ def assemble(fonte: Path):
 
         if kind == "A_INSTRUCTION":
             operand = parser.symbol()
-            if not (operand.isascii() and operand.isdecimal()):
-                raise ValueError(f"A instrução @{operand} precisa de um numero decimal.")
-            value = int(operand)
+            if operand.isascii() and operand.isdecimal():
+                value = int(operand.lstrip("0") or "0")
+            else:
+                _validate_symbol(operand)
+                if not symbols.contains(operand):
+                    symbols.add_entry(operand, next_variable)
+                    next_variable += 1
+                value = symbols.get_address(operand)
             if value > 32767:
                 raise ValueError(f"Endereço @{operand} fora do intervalo de 0 a 32767.")
             binary.append(f"0{value:015b}\n")
@@ -29,8 +65,6 @@ def assemble(fonte: Path):
             dest = Code.dest(parser.dest())
             jump = Code.jump(parser.jump())
             binary.append(f"111{comp}{dest}{jump}\n")
-        else:
-            raise ValueError("A etapa sem simbolos não aceita declarações de rótulos.")
 
     output = fonte.with_suffix(".hack")
     with TemporaryDirectory(dir=output.parent) as directory:
@@ -40,7 +74,7 @@ def assemble(fonte: Path):
 
 
 def main():
-    cli = ArgumentParser(description="Monta um programa Hack sem símbolos.")
+    cli = ArgumentParser(description="Monta um programa Hack, resolvendo símbolos.")
     cli.add_argument("source", type=Path, metavar="arquivo.asm")
     args = cli.parse_args()
 

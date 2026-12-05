@@ -8,6 +8,9 @@ class Parser:
                     self._lines.append(instruction)
         self._index = -1
 
+    def rewind(self):
+        self._index = -1
+
     def has_more_instructions(self):
         return self._index + 1 < len(self._lines)
 

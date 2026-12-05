@@ -1,21 +1,21 @@
 class Parser:
-    def __init__(self, filename):
+    def __init__(self, nome_arquivo):
         self._lines = []
-        with open(filename, encoding="utf-8") as source:
+        with open(nome_arquivo, encoding="utf-8") as source:
             for line in source:
                 instruction = "".join(line.partition("//")[0].split())
                 if instruction:
                     self._lines.append(instruction)
         self._index = -1
 
-    def hasMoreInstructions(self):
+    def has_more_instructions(self):
         return self._index + 1 < len(self._lines)
 
     def advance(self):
         self._index += 1
         self._current = self._lines[self._index]
 
-    def instructionType(self):
+    def instruction_type(self):
         if self._current.startswith("@"):
             return "A_INSTRUCTION"
         if self._current.startswith("("):

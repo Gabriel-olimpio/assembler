@@ -244,7 +244,7 @@ git tag
 
 ## 🎥 Vídeo de Apresentação
 
-**Link do vídeo:** a inserir após a gravação e publicação.
+**Link do vídeo:** [CLIQUE AQUI PARA ASSISTIR](https://drive.google.com/file/d/122xaKKRZUGE_cy42J4muN38IA1lJgBFP/view?usp=sharing)
 
 ## Referências
 
